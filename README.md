@@ -24,13 +24,24 @@ Then in Claude Code, with the key from your purchase page or email:
 
 You need an Apple Silicon Mac (M1 or newer) on macOS 14 or later, and Claude Code. No admin password is asked for.
 
+Setup asks which install you want:
+
+- **Light:** about 2.5 GB and a few minutes. You edit by talking to Claude Code: "edit my video", then "make the
+  captions bigger". Nothing runs in the background.
+- **With the browser room:** the same, plus Edit Room in your browser, where you click anything in the edit and say
+  what to change. You can add it later with `/editroom:room`.
+
+The speech and sound models (about 3 GB) download during your first edit.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `/editroom:setup <key>` | Downloads Edit Room, installs it and opens it in your browser |
-| `/editroom:work` | Claude Code becomes the editor: it does every comment and first edit you leave in Edit Room |
-| `/editroom:open` | Opens Edit Room |
+| `/editroom:setup <key>` | Downloads Edit Room and installs it, light or with the browser room |
+| `/editroom:edit <recording>` | Edits a recording into a finished reel right in Claude Code |
+| `/editroom:room` | Adds the browser room to a light install |
+| `/editroom:work` | Claude Code becomes the room's editor: it does every comment and first edit you leave there |
+| `/editroom:open` | Opens the browser room |
 | `/editroom:update` | Gets the latest version; your own changes are kept |
 | `/editroom:doctor` | Checks the install and fixes what it safely can |
 | `/editroom:customize` | Changes Edit Room itself, or teaches it a rule for every edit |

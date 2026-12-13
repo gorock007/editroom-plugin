@@ -11,7 +11,9 @@ comment they leave on an edit, every first edit of new footage, every quick ques
 which title hooks?) waits for you in its queue.
 
 1. Check the tools: the `edit-room` MCP server must be connected (its tools are `room_wait_for_work`, `room_done`,
-   `room_look`, `room_cut`, …). If they're missing, tell the person to run `editroom connect` in a terminal and then
+   `room_look`, `room_cut`, …). If they're missing, run `editroom kind`: when it ends in `noroom` this is a light
+   install with no browser room, so tell the person they can edit right here (`/editroom:edit <recording>`) or add
+   the room with `/editroom:room`, and stop. Otherwise tell them to run `editroom connect` in a terminal and then
    start a new Claude Code session, and stop.
 2. Before the first job, tell the person once, in two short lines, how this session asks for permission:
    - A first edit runs for most of an hour and hundreds of commands. In the mode that asks before each one, it stops

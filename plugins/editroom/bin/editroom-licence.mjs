@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Cross-platform Edit Room licence & bundle helper (macOS Apple Silicon & Intel, Windows, Linux).
- *   editroom-licence get <KEY> [--out DIR]   verify key, download latest bundle + verify sha256, save key;
- *                                            last line printed to stdout is the downloaded bundle path
+ *   editroom-licence get [KEY] [--out DIR]   verify key (the saved one when none is given), download latest bundle +
+ *                                            verify sha256, save key; last line printed to stdout is the bundle path
  *   editroom-licence update [--out DIR]      check saved key against installed version; prints "up to date <ver>"
  *                                            or downloads newer bundle (last line = bundle path)
  *   editroom-licence release                 release this computer from the licence's device limit
@@ -246,7 +246,7 @@ function usage() {
   console.log(
     [
       "editroom-licence: get Edit Room's bundle with a licence key.",
-      "  editroom-licence get <KEY> [--out DIR]   check the key, download and verify the latest bundle",
+      "  editroom-licence get [KEY] [--out DIR]   check the key (the saved one when none is given), download and verify the latest bundle",
       "  editroom-licence update [--out DIR]      check for updates with the saved key",
       "  editroom-licence release                 free this computer from the key's device limit",
       "  editroom-licence show                    show saved key (masked), machine id, version, and site",
@@ -272,7 +272,9 @@ async function main() {
   }
   assertSite();
   if (cmd === "get") {
-    await fetchBundle(pos[1] || "", outDir);
+    const k = pos[1] || savedKey();
+    if (!k) die("no saved licence key on this computer: run editroom-licence get <KEY>");
+    await fetchBundle(k, outDir);
     return;
   }
   if (cmd === "update") {

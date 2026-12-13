@@ -1,7 +1,7 @@
 #!/bin/bash
 # editroom-licence: get Edit Room's bundle with a licence key (the plugin's bin/ is on Claude's PATH).
-#   editroom-licence get <KEY> [--out DIR]   check the key, download the latest bundle and check its sha256;
-#                                             saves the key for updates; the last line printed is the bundle's path
+#   editroom-licence get [KEY] [--out DIR]   check the key (the saved one when none is given), download the latest
+#                                             bundle and check its sha256; saves the key; the last line is the bundle's path
 #   editroom-licence update [--out DIR]      with the saved key: "up to date <version>", or downloads the newer bundle
 #   editroom-licence release                 this Mac stops counting toward the key's limit (moving to a new Mac)
 #   editroom-licence show                    the saved key (partly hidden) and this Mac's id
@@ -67,7 +67,7 @@ OUT="$HOME/Edit Room/.downloads"
 args=(); while [ $# -gt 0 ]; do case "$1" in --out) OUT="$2"; shift 2;; *) args+=("$1"); shift;; esac; done
 set -- "${args[@]:-}"
 case "${1:-}" in
-  get)     fetch "${2:-}" "$OUT" ;;
+  get)     k="${2:-}"; [ -n "$k" ] || k="$(saved_key)"; [ -n "$k" ] || die "no saved licence key on this Mac: run editroom-licence get <KEY>"; fetch "$k" "$OUT" ;;
   update)  k="$(saved_key)"; [ -n "$k" ] || die "no saved licence key on this Mac: run editroom-licence get <KEY>"; fetch "$k" "$OUT" "$(installed)" ;;
   release) k="$(saved_key)"; [ -n "$k" ] || die "no saved licence key on this Mac"
            valid_key "$k" || die "saved licence key is malformed"
