@@ -18,6 +18,9 @@ if command -v cygpath >/dev/null 2>&1 && [[ "$RT" == *\\* || "$RT" =~ ^[A-Za-z]:
   RT="$(cygpath -u "$RT" 2>/dev/null || echo "$RT")"
 fi
 
+# the drawing tool (HyperFrames) sends usage pings unless told not to: nothing about an edit leaves this computer
+QUIET='export HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1'
+
 esc() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 
 # POSIX pixi layout (macOS / Linux)
@@ -25,6 +28,7 @@ ENV_BIN="$RT/.pixi/envs/default/bin"
 if [ -x "$ENV_BIN/python3" ]; then
   grep -qF "$ENV_BIN" "$CLAUDE_ENV_FILE" 2>/dev/null && exit 0
   printf 'export PATH=%s:%s:"$PATH"\n' "$(esc "$ENV_BIN")" "$(esc "$RT/npm/bin")" >> "$CLAUDE_ENV_FILE"
+  echo "$QUIET" >> "$CLAUDE_ENV_FILE"
   exit 0
 fi
 
@@ -37,6 +41,7 @@ if [ -f "$WIN_ENV/python.exe" ]; then
     "$(esc "$WIN_ENV/Scripts")" \
     "$(esc "$WIN_ENV/Library/bin")" \
     "$(esc "$RT/npm")" >> "$CLAUDE_ENV_FILE"
+  echo "$QUIET" >> "$CLAUDE_ENV_FILE"
   exit 0
 fi
 

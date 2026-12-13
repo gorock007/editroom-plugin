@@ -19,7 +19,10 @@ On a light install there is no browser room, so the finished file is what you ha
 3. **Build it with the `talking-head-reel-edit` skill, as an unattended build** ("just build it" in that skill's
    words): follow it step by step, don't stop to ask, and work every check it names until it passes. Its settings
    come from `room_settings.py` (the workspace is `~/Edit Room` unless they changed it); the edit goes in its own
-   `<NNNN> edit` folder there. Copy the recording in; never move, rename or change their original file.
+   `<NNNN> edit` folder there, named for today's date (`1214 edit`; a second one that day `1214b edit`). Put the
+   recording in its `raw/` folder with `cp -c` (a clone: it takes no extra disk); never move, rename or change their
+   original file. The `lessons` file it prints holds their own rules; on a new install it doesn't exist yet, which
+   means they have none so far.
    - The first edit downloads the speech and sound models (about 3 GB): say so once when it starts.
    - Say one short line at each stage (cut, plan, graphics, sound, checks, export), not a running commentary.
 4. **Export instead of handing over a room link.** Wherever the skill says the deliverable is the edit in Edit Room,
