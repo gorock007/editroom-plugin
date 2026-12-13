@@ -1,0 +1,26 @@
+{
+  "description": "Put Edit Room's runtime (Python, ffmpeg, Node, capcut) on PATH for this session's commands, and tell Edit Room when Claude Code is waiting at a permission prompt.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\""
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/asking.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

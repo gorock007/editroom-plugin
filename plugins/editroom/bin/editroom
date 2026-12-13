@@ -1,0 +1,16 @@
+#!/bin/bash
+# `editroom` inside Claude Code: runs the installed command (the plugin's bin/ is on Claude's PATH).
+SET="${EDITROOM_SETTINGS:-$HOME/.editroom/settings.json}"
+RT=""
+if [ -f "$SET" ]; then
+  if command -v node >/dev/null 2>&1; then
+    RT="$(node -e 'try{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(typeof d.runtime==="string")process.stdout.write(d.runtime)}catch{}' "$SET" 2>/dev/null || true)"
+  elif command -v plutil >/dev/null 2>&1; then
+    RT="$(plutil -extract runtime raw -o - "$SET" 2>/dev/null || true)"
+  fi
+fi
+[ -n "$RT" ] || RT="$HOME/Edit Room/.runtime"
+if [ -x "$RT/bin/editroom" ]; then exec "$RT/bin/editroom" "$@"; fi
+if [ -f "$RT/bin/editroom.cmd" ] && command -v cmd.exe >/dev/null 2>&1; then exec cmd.exe //c "$RT/bin/editroom.cmd" "$@"; fi
+echo "Edit Room isn't installed on this computer yet. In Claude Code, run /editroom:setup with your licence key (ER-…)." >&2
+exit 1

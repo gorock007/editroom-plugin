@@ -1,0 +1,79 @@
+#!/bin/bash
+# editroom-licence: get Edit Room's bundle with a licence key (the plugin's bin/ is on Claude's PATH).
+#   editroom-licence get <KEY> [--out DIR]   check the key, download the latest bundle and check its sha256;
+#                                             saves the key for updates; the last line printed is the bundle's path
+#   editroom-licence update [--out DIR]      with the saved key: "up to date <version>", or downloads the newer bundle
+#   editroom-licence release                 this Mac stops counting toward the key's limit (moving to a new Mac)
+#   editroom-licence show                    the saved key (partly hidden) and this Mac's id
+# Sends only the key, a hash of this Mac's hardware id and the installed version. Nothing else leaves the Mac.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Prefer the cross-platform Node helper (works identically on macOS Apple Silicon, Intel Mac, Windows Git Bash, Linux).
+if command -v node >/dev/null 2>&1 && [ -f "$HERE/bin/editroom-licence.mjs" ]; then
+  exec node "$HERE/bin/editroom-licence.mjs" "$@"
+fi
+SITE="${EDITROOM_DELIVERY_URL:-$(cat "$HERE/delivery-url" 2>/dev/null || true)}"
+KEYFILE="${EDITROOM_LICENCE_FILE:-$HOME/.editroom/licence}"
+SET="${EDITROOM_SETTINGS:-$HOME/.editroom/settings.json}"
+die() { echo "editroom-licence: $*" >&2; exit 1; }
+
+case "$SITE" in https://*|http://127.0.0.1:*|http://localhost:*) ;; *) die "no download site is set up in this plugin yet (delivery-url)";; esac
+MACHINE="$(ioreg -rd1 -c IOPlatformExpertDevice | awk -F'"' '/IOPlatformUUID/{print $4}')"
+[ -n "$MACHINE" ] || die "couldn't read this Mac's hardware id"
+MACHINE="$(printf 'editroom:%s' "$MACHINE" | shasum -a 256 | cut -c1-16)"
+
+valid_key() { [[ "$1" =~ ^ER-[A-Za-z0-9]{8,64}-[0-9A-Za-z]{10}$ ]]; }
+saved_key() { [ -f "$KEYFILE" ] && tr -d ' \n' < "$KEYFILE" || true; }
+installed() {
+  local rt; rt="$(plutil -extract runtime raw -o - "$SET" 2>/dev/null || echo "$HOME/Edit Room/.runtime")"
+  cat "$rt/VERSION" 2>/dev/null || true
+}
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+field() { plutil -extract "$1" raw -o - "$TMP/r.json" 2>/dev/null || true; }
+# POST /api/bundle with {key, machine, have?, release?}; leaves the reply in $TMP/r.json, returns the HTTP status
+ask() {
+  local body="{\"key\":\"$1\",\"machine\":\"$MACHINE\"${2:+,$2}}"
+  curl -sS --retry 2 --max-time 60 -o "$TMP/r.json" -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$SITE/api/bundle" \
+    || die "couldn't reach $SITE (is this Mac online?)"
+}
+
+fetch() { # key, out dir, have
+  local key="$1" out="$2" have="${3:-}" code
+  valid_key "$key" || die "that doesn't look like an Edit Room licence key (ER-…)"
+  [[ -z "$have" || "$have" =~ ^[A-Za-z0-9._-]+$ ]] || have=""
+  code="$(ask "$key" "${have:+\"have\":\"$have\"}")"
+  [ "$code" = 200 ] || die "$(field error || echo "the download site answered $code")"
+  mkdir -p "$(dirname "$KEYFILE")"; ( umask 077; printf '%s\n' "$key" > "$KEYFILE" )
+  if [ "$(field upToDate)" = true ]; then echo "up to date $(field version)"; return; fi
+  local name sha url sz mb; name="$(field name)"; sha="$(field sha256)"; url="$(field url)"; sz="$(field size)"
+  [[ "$name" =~ ^editroom-[A-Za-z0-9._-]+\.tar\.gz$ ]] || die "the download site sent an odd file name"
+  [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || die "the download site sent no checksum"
+  local proto_args=()
+  case "$url" in
+    https://*) proto_args=(--proto '=https') ;;
+    http://127.0.0.1:*|http://localhost:*) [[ "$SITE" == http://127.0.0.1:* || "$SITE" == http://localhost:* ]] || die "unexpected download URL scheme" ;;
+    *) die "the download site sent an unsafe download link" ;;
+  esac
+  mkdir -p "$out"
+  if [[ "$sz" =~ ^[0-9]+$ ]]; then mb=" ($(( sz / 1048576 )) MB)"; else mb=""; fi
+  echo "downloading Edit Room $(field version)$mb…" >&2
+  curl -fsSL "${proto_args[@]}" --retry 3 --max-time 1800 -o "$out/$name.part" "$url" || die "the download stopped; run it again"
+  [ "$(shasum -a 256 "$out/$name.part" | awk '{print $1}')" = "$sha" ] || { rm -f "$out/$name.part"; die "the download was damaged (checksum); run it again"; }
+  mv "$out/$name.part" "$out/$name"
+  echo "$out/$name"
+}
+
+OUT="$HOME/Edit Room/.downloads"
+args=(); while [ $# -gt 0 ]; do case "$1" in --out) OUT="$2"; shift 2;; *) args+=("$1"); shift;; esac; done
+set -- "${args[@]:-}"
+case "${1:-}" in
+  get)     fetch "${2:-}" "$OUT" ;;
+  update)  k="$(saved_key)"; [ -n "$k" ] || die "no saved licence key on this Mac: run editroom-licence get <KEY>"; fetch "$k" "$OUT" "$(installed)" ;;
+  release) k="$(saved_key)"; [ -n "$k" ] || die "no saved licence key on this Mac"
+           valid_key "$k" || die "saved licence key is malformed"
+           code="$(ask "$k" '"release":true')"; [ "$code" = 200 ] || die "$(field error || echo "answered $code")"
+           if [ "$(field released)" = true ]; then echo "this Mac no longer counts toward the key ($(field macs) of $(field limit) in use)"
+           else echo "this Mac wasn't counted ($(field macs) of $(field limit) in use)"; fi ;;
+  show)    k="$(saved_key)"; if [ -n "$k" ]; then echo "key:  ${k:0:7}…${k: -4}"; else echo "key:  none saved"; fi; echo "mac:  $MACHINE"; echo "have: $(installed)"; echo "site: $SITE" ;;
+  *)       sed -n 2,8p "$0" | sed 's/^# \{0,1\}//' ;;
+esac

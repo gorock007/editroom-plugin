@@ -1,0 +1,8 @@
+{
+  "name": "editroom",
+  "version": "0.1.0",
+  "description": "Edit Room in Claude Code: install it, connect Claude to it, and work its comments. Claude Code becomes the editor of your own local video edit room.",
+  "author": { "name": "Edit Room" },
+  "license": "Proprietary",
+  "keywords": ["video", "editing", "reels", "talking-head", "captions"]
+}

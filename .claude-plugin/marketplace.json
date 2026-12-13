@@ -1,0 +1,12 @@
+{
+  "name": "editroom",
+  "description": "Edit Room: your own video edit room, with Claude Code as the editor.",
+  "owner": { "name": "Edit Room" },
+  "plugins": [
+    {
+      "name": "editroom",
+      "source": "./plugins/editroom",
+      "description": "Install Edit Room, connect Claude Code to it, and work its comments as your editor."
+    }
+  ]
+}
